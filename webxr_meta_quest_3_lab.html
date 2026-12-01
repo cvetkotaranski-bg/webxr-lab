@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10172b">
+  <title>WebXR Lab — Meta Quest 3</title>
+  <script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: #10172b; color: #f5f7ff; }
+    #panel {
+      position: fixed; z-index: 10; top: 14px; left: 14px; width: min(390px, calc(100vw - 28px));
+      padding: 18px; border: 1px solid #526184; border-radius: 18px;
+      background: rgba(13, 20, 40, .92); box-shadow: 0 12px 40px #0008;
+      backdrop-filter: blur(12px);
+    }
+    h1 { margin: 0 0 5px; font-size: 1.35rem; }
+    p { margin: 7px 0; color: #cbd5ef; }
+    #status { padding: 9px 11px; margin: 12px 0; border-radius: 10px; background: #263451; font-size: .92rem; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      border: 0; border-radius: 11px; padding: 10px 13px; font-weight: 700;
+      color: #10172b; background: #9de7dc; cursor: pointer;
+    }
+    button.secondary { color: #f5f7ff; background: #344363; }
+    button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+    #help { font-size: .86rem; }
+    .hint { color: #9de7dc; font-weight: 600; }
+    a { color: #9de7dc; }
+    #scene-wrap { height: 100dvh; width: 100vw; }
+    a-scene { height: 100%; width: 100%; }
+    @media (max-width: 600px) { #panel { padding: 14px; } h1 { font-size: 1.15rem; } }
+  </style>
+</head>
+<body>
+  <section id="panel" aria-label="Управление на WebXR Lab">
+    <h1>WebXR Lab</h1>
+    <p>Малка интерактивна лаборатория за Meta Quest 3</p>
+    <div id="status" role="status" aria-live="polite">Проверка за WebXR поддръжка…</div>
+    <div class="row">
+      <button id="check">Провери отново</button>
+      <button id="reset" class="secondary">Нулирай сцената</button>
+    </div>
+    <p id="help"><span class="hint">Как да изпробваш:</span> насочи контролер към геометрична фигура и натисни спусъка. На компютър можеш да използваш мишката. Натисни „Enter VR“ в долния десен ъгъл, когато си с Quest Browser.</p>
+    <p id="counter">Избрани обекти: 0</p>
+    <p style="font-size:.78rem">За VR режим сайтът трябва да е публикуван през HTTPS и да бъде отворен в съвместим браузър.</p>
+  </section>
+
+  <div id="scene-wrap">
+    <a-scene
+      background="color: #10172b"
+      renderer="antialias: true; colorManagement: true"
+      vr-mode-ui="enabled: true"
+      webxr="optionalFeatures: local-floor, bounded-floor, hand-tracking"
+      shadow="type: pcfsoft">
+      <a-assets>
+        <a-mixin id="target" class="clickable"
+          animation__hover="property: scale; to: 1.13 1.13 1.13; dur: 180; startEvents: mouseenter"
+          animation__leave="property: scale; to: 1 1 1; dur: 180; startEvents: mouseleave">
+        </a-mixin>
+      </a-assets>
+
+      <a-entity light="type: ambient; intensity: 0.8"></a-entity>
+      <a-entity light="type: directional; intensity: 1.2; castShadow: true" position="-2 5 3"></a-entity>
+      <a-sky color="#10172b"></a-sky>
+
+      <a-plane rotation="-90 0 0" width="30" height="30" color="#202d4b"
+        material="roughness: 0.95" shadow="receive: true"></a-plane>
+      <a-entity position="0 1.6 0">
+        <a-text value="WEBXR PLAYGROUND" align="center" color="#9de7dc"
+          width="5" position="0 1.15 -3"></a-text>
+        <a-text value="Избери фигура с контролера" align="center" color="#ffffff"
+          width="3.5" position="0 .78 -3"></a-text>
+      </a-entity>
+
+      <a-entity id="objects">
+        <a-box mixin="target" class="clickable" position="-1.5 1.35 -3" depth=".8" height=".8" width=".8"
+          color="#ff6b8a" shadow="cast: true" data-name="Куб"></a-box>
+        <a-sphere mixin="target" class="clickable" position="0 1.35 -3" radius=".48"
+          color="#ffd166" shadow="cast: true" data-name="Сфера"></a-sphere>
+        <a-cone mixin="target" class="clickable" position="1.5 1.35 -3" radius-bottom=".48" height=".9"
+          color="#65d6ff" shadow="cast: true" data-name="Конус"></a-cone>
+        <a-torus mixin="target" class="clickable" position="-1.5 .55 -4.4" radius=".38" radius-tubular=".12"
+          color="#b69cff" shadow="cast: true" data-name="Тор"></a-torus>
+        <a-cylinder mixin="target" class="clickable" position="0 .55 -4.4" radius=".38" height=".75"
+          color="#8be28b" shadow="cast: true" data-name="Цилиндър"></a-cylinder>
+        <a-dodecahedron mixin="target" class="clickable" position="1.5 .55 -4.4" radius=".48"
+          color="#ffad66" shadow="cast: true" data-name="Додекаедър"></a-dodecahedron>
+      </a-entity>
+
+      <a-entity id="rig" position="0 0 0">
+        <a-camera position="0 1.6 0" look-controls wasd-controls>
+          <a-entity cursor="rayOrigin: mouse; fuse: false"
+            raycaster="objects: .clickable; far: 12"
+            position="0 0 -1"
+            geometry="primitive: ring; radiusInner: .008; radiusOuter: .014"
+            material="color: #ffffff; shader: flat"></a-entity>
+        </a-camera>
+        <a-entity laser-controls="hand: left" raycaster="objects: .clickable; far: 12"
+          line="color: #9de7dc; opacity: .8"></a-entity>
+        <a-entity laser-controls="hand: right" raycaster="objects: .clickable; far: 12"
+          line="color: #9de7dc; opacity: .8"></a-entity>
+      </a-entity>
+    </a-scene>
+  </div>
+
+  <script>
+    (() => {
+      const status = document.getElementById('status');
+      const counter = document.getElementById('counter');
+      const scene = document.querySelector('a-scene');
+      let selected = 0;
+
+      async function checkXR() {
+        if (!navigator.xr || typeof navigator.xr.isSessionSupported !== 'function') {
+          status.textContent = 'WebXR API не е открит. Отвори страницата в Meta Quest Browser или Chromium браузър с WebXR емулатор.';
+          return;
+        }
+        try {
+          const vr = await navigator.xr.isSessionSupported('immersive-vr');
+          status.textContent = vr
+            ? '✓ Открит е immersive-vr режим. Можеш да влезеш във VR от бутона „Enter VR“.'
+            : 'WebXR е наличен, но immersive-vr не се отчита като поддържан в този браузър.';
+        } catch (error) {
+          status.textContent = 'Проверката не беше успешна: ' + error.message;
+        }
+      }
+
+      document.getElementById('check').addEventListener('click', checkXR);
+      document.getElementById('reset').addEventListener('click', () => {
+        selected = 0;
+        counter.textContent = 'Избрани обекти: 0';
+        document.querySelectorAll('.clickable').forEach(el => {
+          el.setAttribute('material', 'emissive', '#000000');
+          el.setAttribute('scale', '1 1 1');
+        });
+      });
+
+      document.querySelectorAll('.clickable').forEach(el => {
+        el.addEventListener('click', () => {
+          selected += 1;
+          counter.textContent = 'Избрани обекти: ' + selected;
+          el.setAttribute('material', 'emissive', '#555555');
+          el.setAttribute('scale', '1.18 1.18 1.18');
+          const name = el.dataset.name || 'Обект';
+          status.textContent = 'Избра: ' + name + '. Опитай друга фигура!';
+        });
+      });
+
+      scene.addEventListener('enter-vr', () => {
+        status.textContent = 'VR сесията е активна. Използвай контролерите, за да избираш фигурите.';
+      });
+      scene.addEventListener('exit-vr', () => {
+        status.textContent = 'Излезе от VR режима. Можеш да продължиш в 3D изглед.';
+      });
+      checkXR();
+    })();
+  </script>
+</body>
+</html>
